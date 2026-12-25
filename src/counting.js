@@ -46,7 +46,7 @@ function statusMessage(title, lines, high) {
   return { components: [box], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } };
 }
 
-// Posts the new status first, then deletes the previous one, so the bot's latest message is always at the bottom.
+// Posts the new message first, then deletes the previous one, so only one bot message is ever left in the channel.
 async function post(channel, state, payload) {
   const sent = await channel.send(payload);
   await db.query('UPDATE counting SET status_id=$2 WHERE channel_id=$1', [config.countingChannel, sent.id]);
@@ -69,11 +69,7 @@ async function handle(m) {
     const high = Math.max(state.high, number);
     await db.query('UPDATE counting SET current=$2, last_user=$3, high=$4 WHERE channel_id=$1',
       [config.countingChannel, number, m.author.id, high]);
-    await Promise.all([
-      react(m, await currentEmoji()),
-      post(m.channel, state, statusMessage('Correct',
-        [`${m.author} counted **${number}**.`, `Next number: **${number + 1}**`], high)),
-    ]);
+    await react(m, await currentEmoji()); // a correct count only gets the reaction
     return;
   }
   await db.query('UPDATE counting SET current=0, last_user=NULL WHERE channel_id=$1', [config.countingChannel]);
@@ -97,7 +93,7 @@ async function start(client) {
     if (state.status_id) return;
     const channel = await client.channels.fetch(config.countingChannel);
     await post(channel, state, statusMessage('Counting',
-      [`The count is at **${state.current}**.`, `Next number: **${state.current + 1}**`], state.high));
+      [`The count is at **${state.current}**.`, `Start counting from **${state.current + 1}**.`], state.high));
   } catch (e) {
     console.error('Counting could not start. Check COUNTING_CHANNEL_ID and my permissions there:', e.message);
   }
