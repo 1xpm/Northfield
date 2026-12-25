@@ -42,6 +42,7 @@ module.exports = {
   },
   boosterRole: env('BOOSTER_ROLE_ID'),
   countingChannel: env('COUNTING_CHANNEL_ID'),
+  countingEmoji: env('COUNTING_EMOJI'),
   unverifiedRole: env('UNVERIFIED_ROLE_ID'),
   verifiedRole: env('VERIFIED_ROLE_ID'),
   welcomeChannel: env('WELCOME_CHANNEL_ID'),

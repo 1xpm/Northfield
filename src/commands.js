@@ -72,7 +72,10 @@ const definitions = [
     .addStringOption((o) => o.setName('hex').setDescription('A hex code such as #565eab, or default. Leave empty to see the current colour').setMaxLength(10)),
   cmd('counting', 'The counting game')
     .addSubcommand((s) => s.setName('stats').setDescription('Show the current count and the highest count'))
-    .addSubcommand((s) => s.setName('reset').setDescription('Reset the count to 0 (staff)')),
+    .addSubcommand((s) => s.setName('reset').setDescription('Reset the count to 0 (staff)'))
+    .addSubcommand((s) => s.setName('emoji').setDescription('Choose the emoji the bot reacts with (staff)')
+      .addStringOption((o) => o.setName('emoji').setDescription('An emoji or a server emoji. Type default to reset it')
+        .setRequired(true).setMaxLength(60))),
   cmd('syncboosters', 'Give the booster role to everyone who is boosting now (staff)'),
   cmd('syncroles', 'Match main server roles to partner server ranks for everyone (staff)'),
 ].map((c) => c.setDMPermission(false).toJSON());

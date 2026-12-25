@@ -18,7 +18,7 @@ A Discord bot for an ER:LC community. Node.js 20+, discord.js 14, PostgreSQL.
 1. https://discord.com/developers/applications > New Application > Bot > Reset Token. Save the token.
 2. On the Bot page turn on **Server Members Intent**. If you use the counting game, also turn on **Message Content Intent**.
 3. Invite the bot, replacing YOUR_APP_ID:
-   `https://discord.com/oauth2/authorize?client_id=YOUR_APP_ID&scope=bot%20applications.commands&permissions=268684304`
+   `https://discord.com/oauth2/authorize?client_id=YOUR_APP_ID&scope=bot%20applications.commands&permissions=268684368`
 4. In Server Settings > Roles, drag the bot's role above every role it will give or remove.
 
 ## 2. Deploy on Railway
@@ -91,6 +91,7 @@ In Discord turn on Developer Mode (User Settings > Advanced), then right-click a
 | Variable | What it does |
 |---|---|
 | COUNTING_CHANNEL_ID | The counting channel. Turn on Message Content Intent in the Developer Portal first, or the bot will not start. |
+| COUNTING_EMOJI | Optional. The emoji the bot reacts with on every correct count. Staff can change it any time with `/counting emoji`, which takes priority. Default: a check mark. |
 
 ### Partner server (optional)
 | Variable | What it does |
@@ -109,11 +110,12 @@ In Discord turn on Developer Mode (User Settings > Advanced), then right-click a
 
 ## Counting game
 1. Create a channel for counting and set `COUNTING_CHANNEL_ID`.
-2. Give the bot View Channel, Send Messages, Read Message History and **Manage Messages** in that channel.
+2. Give the bot View Channel, Send Messages, Read Message History, Add Reactions and **Manage Messages** in that channel.
 3. Members count 1, 2, 3 in order. Anyone who says the wrong number, or counts twice in a row, resets the count to 0.
-4. After every number the bot posts whether it was right or wrong, and deletes its previous message, so its latest message is always at the bottom.
+4. Every correct number gets a reaction. After every number the bot also posts whether it was right or wrong, and deletes its previous message, so its latest message is always at the bottom.
 5. Anything that is not a number is deleted and does not break the count.
 6. `/counting stats` shows the current and highest count. `/counting reset` (staff) restarts it.
+7. `/counting emoji emoji:<emoji>` (staff) picks the reaction. Use any emoji, or one from your server. `default` goes back to the check mark.
 
 ## Embed colour
 `/embedcolor hex:#565eab` changes the colour of every embed, panel, giveaway and poll, and updates the ones already posted. `/embedcolor hex:default` restores the original. Leave `hex` empty to see the current colour.
@@ -126,7 +128,7 @@ In Discord turn on Developer Mode (User Settings > Advanced), then right-click a
 | /ticketpanel /verifypanel /sessionpanel /rulespanel | staff |
 | /promote /demote /strike | staff |
 | /giveaway /poll | staff |
-| /embedcolor /counting reset | staff |
+| /embedcolor /counting reset /counting emoji | staff |
 | /statschannels /syncboosters /syncroles | staff |
 | /setupverification /verifyrole /categoryaccess | administrators |
 
