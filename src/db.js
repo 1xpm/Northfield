@@ -26,6 +26,12 @@ const init = () => pool.query(`
   );
   CREATE TABLE IF NOT EXISTS verify_config (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS verify_roles (role_id TEXT PRIMARY KEY);
+  CREATE TABLE IF NOT EXISTS sessions (
+    id SERIAL PRIMARY KEY, host_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active',
+    started_at TIMESTAMPTZ NOT NULL DEFAULT now(), ended_at TIMESTAMPTZ, join_code TEXT, peacetime TEXT,
+    note TEXT, end_note TEXT, peak_players INT NOT NULL DEFAULT 0, restarts INT NOT NULL DEFAULT 0,
+    channel_id TEXT, message_id TEXT
+  );
   CREATE TABLE IF NOT EXISTS join_logs (
     player TEXT NOT NULL, joined BOOLEAN NOT NULL, ts BIGINT NOT NULL,
     PRIMARY KEY (player, joined, ts)

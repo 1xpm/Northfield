@@ -40,6 +40,9 @@ function startPolling(client) {
         );
         if (row && l.Timestamp >= since) kills.push(killLine(row));
       }
+      if (Number.isInteger(s.CurrentPlayers)) {
+        await db.query("UPDATE sessions SET peak_players = GREATEST(peak_players, $1) WHERE status='active'", [s.CurrentPlayers]);
+      }
       await post(client, config.joinChannel, 'Join and leave log', joins);
       await post(client, config.killChannel, 'Kill log', kills);
     } catch (e) {

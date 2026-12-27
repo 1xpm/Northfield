@@ -1,16 +1,11 @@
-const fs = require('fs');
-const path = require('path');
-const {
-  ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, MediaGalleryBuilder,
-  MessageFlags, SectionBuilder, SeparatorBuilder, TextDisplayBuilder,
-} = require('discord.js');
+const { SectionBuilder, TextDisplayBuilder } = require('discord.js');
+const config = require('./config');
+const { kit, joinButton, greyButton } = require('./sessionkit');
 const db = require('./db');
 const erlc = require('./erlc');
 const { whisper } = require('./ui');
 const theme = require('./theme');
 const panelstore = require('./panelstore');
-
-const BANNER = path.join(__dirname, '..', 'assets', 'session-banner.png');
 
 async function getState() {
   try {
@@ -31,38 +26,24 @@ async function getState() {
 }
 
 function build(state) {
-  const box = new ContainerBuilder().setAccentColor(theme.color());
-  const text = (content) => new TextDisplayBuilder().setContent(content);
-  const line = () => box.addSeparatorComponents(new SeparatorBuilder());
-  const grey = (id, label) =>
-    new ButtonBuilder().setCustomId(`session:${id}`).setLabel(label).setStyle(ButtonStyle.Secondary).setDisabled(true);
-  const counter = (id, title, about, value) => box.addSectionComponents(
-    new SectionBuilder().addTextDisplayComponents(text(`**${title}**\n-# ${about}`)).setButtonAccessory(grey(id, value)));
+  const k = kit();
+  const grey = (id, label) => greyButton(`session:${id}`, label, true);
+  const counter = (id, title, about, value) => k.box.addSectionComponents(
+    new SectionBuilder().addTextDisplayComponents(new TextDisplayBuilder().setContent(`**${title}**\n-# ${about}`))
+      .setButtonAccessory(grey(id, value)));
+  const status = { online: 'Online', offline: 'Offline', unavailable: 'Unavailable' }[state.status];
 
-  box.addTextDisplayComponents(text('## Sessions\n> Sessions are hosted at the discretion of our senior team. ' +
-    'Watch this channel for votes and start-ups, and please do not ask for a session directly.'));
-  line();
+  k.banner('session-banner.png');
+  k.text('## Session Status',
+    'Live information from the server. Sessions are hosted at the discretion of our senior team, so please watch this channel for votes and start-ups, and do not ask for a session directly.')
+    .line();
   counter('players', 'Players In-Game', 'Everyone currently playing in the server.', state.players);
   counter('queue', 'Queue', 'Players waiting for a space to open up.', state.queue);
   counter('staff', 'Staff On Duty', 'Staff members in-game and ready to help.', state.staff);
-  line();
-
-  const labels = { online: 'Server Online', offline: 'Server Offline', unavailable: 'Status Unavailable' };
-  const buttons = [grey('status', labels[state.status])];
-  if (state.code) {
-    buttons.push(new ButtonBuilder().setLabel('Join Server').setStyle(ButtonStyle.Link)
-      .setURL(`https://policeroleplay.community/join/${encodeURIComponent(state.code)}`));
-  }
-  box.addActionRowComponents(new ActionRowBuilder().addComponents(buttons));
-
-  const files = [];
-  if (fs.existsSync(BANNER)) {
-    line();
-    files.push(new AttachmentBuilder(BANNER, { name: 'session-banner.png' }));
-    box.addMediaGalleryComponents(
-      new MediaGalleryBuilder().addItems((item) => item.setURL('attachment://session-banner.png')));
-  }
-  return { components: [box], files, flags: MessageFlags.IsComponentsV2 };
+  k.line().text(`**Status**  ${status}`, ...(state.code ? [`**Join code**  \`${state.code}\``] : []))
+    .buttons(state.code ? [joinButton(state.code)] : [])
+    .text(`-# ${config.serverName} | Updates automatically every minute.`);
+  return k.payload();
 }
 
 let shown = null;

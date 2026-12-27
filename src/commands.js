@@ -2,10 +2,9 @@ const { ChannelType, SlashCommandBuilder } = require('discord.js');
 const db = require('./db');
 const erlc = require('./erlc');
 const discordStats = require('./discordStats');
-const ssu = require('./ssu');
 const tickets = require('./tickets');
 const verification = require('./verification');
-const session = require('./session');
+const sessions = require('./sessions');
 const stats = require('./stats');
 const rules = require('./rules');
 const ranks = require('./ranks');
@@ -31,11 +30,20 @@ const definitions = [
   cmd('discord', 'Discord server stats'),
   cmd('joinlogs', 'Recent joins and leaves (staff)'),
   cmd('killlogs', 'Recent kills (staff)'),
-  cmd('ssu', 'Start a server start-up vote (staff)')
-    .addIntegerOption((o) => o.setName('votes').setDescription('Votes needed').setMinValue(1).setMaxValue(100)),
+  cmd('session', 'Run and announce sessions (staff)')
+    .addSubcommand((s) => s.setName('vote').setDescription('Start a session vote')
+      .addIntegerOption((o) => o.setName('votes').setDescription('Votes needed (default 5)').setMinValue(1).setMaxValue(100)))
+    .addSubcommand((s) => s.setName('start').setDescription('Announce that a session has started')
+      .addStringOption((o) => o.setName('peacetime').setDescription('Peacetime setting').addChoices(
+        { name: 'Off', value: 'Off' }, { name: 'Normal', value: 'Normal' }, { name: 'Strict', value: 'Strict' }))
+      .addStringOption((o) => o.setName('note').setDescription('Anything players should know').setMaxLength(300)))
+    .addSubcommand((s) => s.setName('end').setDescription('Announce that the session has ended')
+      .addStringOption((o) => o.setName('note').setDescription('A closing message').setMaxLength(300)))
+    .addSubcommand((s) => s.setName('restart').setDescription('Announce a server restart')
+      .addStringOption((o) => o.setName('reason').setDescription('Why the server is restarting').setMaxLength(300)))
+    .addSubcommand((s) => s.setName('panel').setDescription('Post the live session status panel in this channel')),
   cmd('ticketpanel', 'Post the ticket button in this channel (staff)'),
   cmd('verifypanel', 'Post the verification panel in this channel (staff)'),
-  cmd('sessionpanel', 'Post the live session panel in this channel (staff)'),
   cmd('statschannels', 'Create the live Server Info channels (staff)'),
   cmd('rulespanel', 'Post the rules panel in this channel (staff)'),
   cmd('promote', 'Promote a member and send them a DM with the reason (staff)')
@@ -135,15 +143,14 @@ const handlers = {
     return embed('Recent kills', list(rows.map(killLine), 'No logs yet.'));
   },
 };
-const staffOnly = new Set(['joinlogs', 'killlogs', 'ssu', 'ticketpanel', 'verifypanel', 'sessionpanel', 'statschannels', 'rulespanel', 'promote', 'demote', 'strike', 'syncroles', 'setupverification', 'verifyrole', 'categoryaccess', 'syncboosters', 'embedcolor']);
+const staffOnly = new Set(['joinlogs', 'killlogs', 'session', 'ticketpanel', 'verifypanel', 'statschannels', 'rulespanel', 'promote', 'demote', 'strike', 'syncroles', 'setupverification', 'verifyrole', 'categoryaccess', 'syncboosters', 'embedcolor']);
 
 async function run(i) {
   const name = i.commandName;
   if (staffOnly.has(name) && !isStaff(i)) return i.reply(whisper('Only staff can use this command.'));
-  if (name === 'ssu') return ssu.start(i);
+  if (name === 'session') return sessions.command(i);
   if (name === 'ticketpanel') return tickets.panel(i);
   if (name === 'verifypanel') return verification.panel(i);
-  if (name === 'sessionpanel') return session.panel(i);
   if (name === 'statschannels') return stats.setup(i);
   if (name === 'rulespanel') return rules.panel(i);
   if (name === 'promote' || name === 'demote' || name === 'strike') return ranks.change(i, name);
