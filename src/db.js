@@ -32,6 +32,17 @@ const init = () => pool.query(`
     note TEXT, end_note TEXT, peak_players INT NOT NULL DEFAULT 0, restarts INT NOT NULL DEFAULT 0,
     channel_id TEXT, message_id TEXT
   );
+  CREATE TABLE IF NOT EXISTS roblox_links (
+    discord_id TEXT PRIMARY KEY, roblox_id TEXT NOT NULL UNIQUE, roblox_name TEXT NOT NULL,
+    linked_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+  CREATE TABLE IF NOT EXISTS roblox_pending (
+    discord_id TEXT PRIMARY KEY, roblox_id TEXT NOT NULL, roblox_name TEXT NOT NULL, phrase TEXT NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS roblox_oauth (
+    state TEXT PRIMARY KEY, discord_id TEXT NOT NULL, verifier TEXT NOT NULL, expires_at TIMESTAMPTZ NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS join_logs (
     player TEXT NOT NULL, joined BOOLEAN NOT NULL, ts BIGINT NOT NULL,
     PRIMARY KEY (player, joined, ts)

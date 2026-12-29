@@ -4,6 +4,8 @@ const config = require('./config');
 const db = require('./db');
 const erlc = require('./erlc');
 const discordStats = require('./discordStats');
+const roblox = require('./roblox');
+const verification = require('./verification');
 
 const SESSION_MS = 12 * 60 * 60 * 1000;
 const hmac = (s) => crypto.createHmac('sha256', config.password).update(s).digest('hex');
@@ -49,6 +51,30 @@ module.exports = function startWeb(client) {
   const attempts = new Map();
 
   app.get('/health', (req, res) => res.send('ok'));
+  // Roblox sends members here after they approve the sign-in. No dashboard password is needed.
+  app.get('/roblox/callback', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const show = (status, message) => res.status(status).send(page(
+      `<div class="sign"><h1>${esc(config.serverName)}</h1><p>Roblox verification</p></div><p>${esc(message)}</p>`));
+    const { code, state, error } = req.query;
+    if (error || typeof code !== 'string' || typeof state !== 'string') {
+      return show(400, 'Roblox sign-in was cancelled or did not finish. Go back to Discord and press Verify to try again.');
+    }
+    try {
+      // The state can only be used once.
+      const [row] = await db.query('DELETE FROM roblox_oauth WHERE state=$1 AND expires_at > now() RETURNING discord_id, verifier', [state]);
+      if (!row) return show(400, 'This link has expired or was already used. Go back to Discord and press Verify to start again.');
+      const account = await roblox.accountFromCode(code, row.verifier);
+      const result = await verification.complete(client, row.discord_id, account);
+      return show(result.ok ? 200 : 400, result.ok
+        ? `You are verified as ${result.name}. You can close this page and return to Discord.${result.renamed ? '' : ' Please set your nickname to your Roblox username yourself.'}`
+        : result.message.replace(/\*\*/g, ''));
+    } catch (e) {
+      console.error('Roblox sign-in failed:', e.message);
+      return show(500, 'Something went wrong while talking to Roblox. Go back to Discord and press Verify to try again.');
+    }
+  });
+
   app.get('/login', (req, res) => res.send(loginPage()));
   app.post('/login', (req, res) => {
     const now = Date.now();

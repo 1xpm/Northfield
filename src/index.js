@@ -86,12 +86,15 @@ client.on(Events.InteractionCreate, async (i) => {
     if (i.isModalSubmit() && i.customId.startsWith('ticket:submit')) {
       return await tickets.create(i, i.customId.split(':')[2]);
     }
+    if (i.isModalSubmit() && i.customId === 'verify:manualname') return await verification.manualSubmit(i);
     if (i.isModalSubmit() && i.customId.startsWith('verify:submit')) {
       return await verification.submit(i, i.customId.split(':')[2]);
     }
     if (!i.isButton()) return;
     if (i.customId.startsWith('rules:')) return await rules.show(i, i.customId.split(':')[1]);
     if (i.customId === 'verify:start') return await verification.start(i);
+    if (i.customId === 'verify:confirm') return await verification.confirm(i);
+    if (i.customId === 'verify:manual') return await verification.manual(i);
     const [area, action, id] = i.customId.split(':');
     if (area === 'ssu') await ssu.button(i, action, Number(id));
     else if (action === 'open') await tickets.showForm(i, id);

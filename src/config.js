@@ -41,6 +41,10 @@ module.exports = {
     application: env('TICKET_ROLE_APPLICATION_ID') || env('STAFF_ROLE_ID'),
   },
   boosterRole: env('BOOSTER_ROLE_ID'),
+  robloxClientId: env('ROBLOX_CLIENT_ID'),
+  robloxClientSecret: env('ROBLOX_CLIENT_SECRET'),
+  // The public address of this bot's web server. Railway fills RAILWAY_PUBLIC_DOMAIN in once you generate a domain.
+  publicUrl: (env('PUBLIC_URL') || (env('RAILWAY_PUBLIC_DOMAIN') ? `https://${env('RAILWAY_PUBLIC_DOMAIN')}` : '') || '').replace(/\/$/, '') || null,
   countingChannel: env('COUNTING_CHANNEL_ID'),
   deleteLogChannel: env('DELETE_LOG_CHANNEL_ID'),
   countingEmoji: env('COUNTING_EMOJI'),
