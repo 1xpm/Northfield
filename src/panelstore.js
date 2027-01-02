@@ -27,4 +27,18 @@ async function edit(client, name, payload) {
   }
 }
 
-module.exports = { remember, load, edit };
+// Deletes a posted panel and every panel whose name starts with "<name>_", for example rules and rules_game_0.
+async function discard(client, name) {
+  const rows = await db.query('SELECT * FROM panels WHERE name = $1 OR name LIKE $2', [name, `${name}\\_%`]);
+  for (const row of rows) {
+    try {
+      const channel = await client.channels.fetch(row.channel_id);
+      await (await channel.messages.fetch(row.message_id)).delete();
+    } catch {
+      // Already deleted, or I can no longer see the channel. Nothing to clean up.
+    }
+    await db.query('DELETE FROM panels WHERE name=$1', [row.name]);
+  }
+}
+
+module.exports = { remember, load, edit, discard };
