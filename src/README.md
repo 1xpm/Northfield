@@ -153,12 +153,9 @@ One Roblox account can only be linked to one Discord account. `/roblox lookup us
 7. `/counting emoji emoji:<emoji>` (staff) picks the reaction. Use any emoji, or one from your server. `default` goes back to the check mark.
 
 ## Rules
-`/rulespanel` posts three things in the channel you run it in, and deletes the rules messages it posted last time:
-1. An introduction with your banner, useful channel links and the Roblox group button.
-2. The **Discord Rules**, one card per section with a coloured stripe.
-3. The **Game Rules**, in the same style.
+`/rulespanel` posts one panel with your banner, an introduction, useful channel links and the buttons **Discord Rules** and **Game Rules** (plus **Our Roblox Group** if you set a link). Pressing a rules button shows the rules privately to that member, as one clean card per section. It deletes the rules messages it posted last time.
 
-The rules live in `src/rulesdata.js`. Each section is a title and a list of rules, and the bot letters them automatically (Section 1A, 1B and so on). To change a rule, edit that file on GitHub and run `/rulespanel` again. The stripe colours are listed at the top of the same file. Only the introduction follows `/embedcolor`. The cards keep their own colours.
+The rules live in `src/rulesdata.js`. Each section is a title and a list of rules, and the bot letters them automatically (1A, 1B and so on). To change a rule, edit that file on GitHub and commit. It shows the next time someone presses a button, and you do not need to post the panel again. All cards use the colour from `/embedcolor`.
 
 ## Sessions
 Everything session related is one command, `/session`, for staff.

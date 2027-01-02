@@ -11,6 +11,7 @@ const welcome = require('./welcome');
 const rolesync = require('./rolesync');
 const boosters = require('./boosters');
 const counting = require('./counting');
+const rules = require('./rules');
 const deletelog = require('./deletelog');
 const theme = require('./theme');
 const { createGiveawaySystem } = require('./giveaways');
@@ -90,6 +91,7 @@ client.on(Events.InteractionCreate, async (i) => {
       return await verification.submit(i, i.customId.split(':')[2]);
     }
     if (!i.isButton()) return;
+    if (i.customId.startsWith('rules:')) return await rules.show(i, i.customId.split(':')[1]);
     if (i.customId === 'verify:start') return await verification.start(i);
     if (i.customId === 'verify:confirm') return await verification.confirm(i);
     if (i.customId === 'verify:manual') return await verification.manual(i);

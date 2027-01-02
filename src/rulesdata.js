@@ -1,9 +1,6 @@
 // Edit the rules here. Each section becomes one card, and the rules inside it are lettered automatically:
-// Section 1A, 1B, 1C and so on. Add, remove or reorder freely, then run /rulespanel again to repost them.
-//
-// COLORS are the stripe colours of the cards, in order. They repeat if you have more sections than colours.
-
-const COLORS = [0xe03a3a, 0xe8603c, 0xf2803c, 0xf3c23c, 0x8ad94f, 0xa9e8d4, 0xb65bd6, 0xc233d8];
+// 1A, 1B, 1C and so on. Add, remove or reorder freely. Changes show the next time someone presses a rules
+// button, and every card uses the embed colour you set with /embedcolor.
 
 const game = [
   { title: 'Avatars', rules: [
@@ -76,4 +73,4 @@ const discord = [
   ] },
 ];
 
-module.exports = { COLORS, game, discord };
+module.exports = { game, discord };

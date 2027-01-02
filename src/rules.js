@@ -14,6 +14,8 @@ const BANNER = path.join(__dirname, '..', 'assets', 'rules-banner.png');
 const MAX_EMBEDS = 10;
 const MAX_CHARS = 5500; // Discord allows 6000 characters of embeds per message
 
+const TITLES = { discord: 'Discord Rules', game: 'Game Rules' };
+const grey = (id, label) => new ButtonBuilder().setCustomId(id).setLabel(label).setStyle(ButtonStyle.Secondary);
 const mention = (id, fallback) => (id ? `<#${id}>` : fallback);
 
 // The introduction: banner, welcome text, useful channels and the Roblox group button.
@@ -32,7 +34,7 @@ function build(postedAt) {
     `who may take action at their discretion. Last updated <t:${Math.floor(new Date(postedAt).getTime() / 1000)}:R>.`));
   line();
   box.addTextDisplayComponents(
-    text('> The Discord rules and the in-game rules are below. For information about roles, joining the team ' +
+    text('> Press a button below to read the Discord rules or the game rules. For information about roles, joining the team ' +
       `and common questions, visit ${mention(config.aboutChannel, 'our information channel')}.`),
     text(`> Need help? Our team can support you in ${mention(config.supportChannel, 'our support channel')}. ` +
       `Server information is in ${mention(config.sessionChannel, 'our sessions channel')}.`),
@@ -49,27 +51,28 @@ function build(postedAt) {
     '- Wait for a session to be announced before joining.',
     '- Not knowing a rule is not a defence for breaking it.',
   ].join('\n')));
+  line();
+  const buttons = [grey('rules:discord', TITLES.discord), grey('rules:game', TITLES.game)];
   if (config.robloxGroup?.startsWith('https://')) {
-    line();
-    box.addActionRowComponents(new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setLabel('Our Roblox Group').setStyle(ButtonStyle.Link).setURL(config.robloxGroup)));
+    buttons.push(new ButtonBuilder().setLabel('Our Roblox Group').setStyle(ButtonStyle.Link).setURL(config.robloxGroup));
   }
+  box.addActionRowComponents(new ActionRowBuilder().addComponents(buttons));
   return { components: [box], files, flags: MessageFlags.IsComponentsV2 };
 }
 
-// One card per section, with the rules lettered automatically (Section 1A, 1B ...).
+// One card per section, all in the embed colour. Rules are lettered automatically (1A, 1B ...).
 function cards(sections, postedAt) {
   const embeds = sections.map((section, n) => new EmbedBuilder()
-    .setColor(data.COLORS[n % data.COLORS.length])
+    .setColor(theme.color())
     .setDescription([
-      `### ***Section ${n + 1}: ${section.title}***`,
-      ...section.rules.map((rule, i) => `**Section ${n + 1}${String.fromCharCode(65 + i)}**: ${rule}`),
+      `### Section ${n + 1}: ${section.title}`,
+      ...section.rules.map((rule, i) => `**${n + 1}${String.fromCharCode(65 + i)}.** ${rule}`),
     ].join('\n')));
   embeds.at(-1).setFooter({ text: `${config.serverName} | Rules last updated` }).setTimestamp(new Date(postedAt));
   return embeds;
 }
 
-// Discord limits a message to 10 embeds and 6000 characters, so long rule sets are split over several messages.
+// Discord limits a message to 10 embeds and 6000 characters, so long rule sets are sent as several messages.
 function chunk(embeds) {
   const groups = [];
   let current = [];
@@ -88,31 +91,28 @@ function chunk(embeds) {
   return groups;
 }
 
-async function postGroup(channel, key, heading, sections, postedAt) {
-  const groups = chunk(cards(sections, postedAt));
-  for (const [n, embeds] of groups.entries()) {
-    const message = await channel.send({
-      content: n === 0 ? `## ${heading}` : undefined, embeds, allowedMentions: { parse: [] },
-    });
-    await panelstore.remember(`rules_${key}_${n}`, message);
-  }
-}
-
-// /rulespanel: replaces the old rules messages with the introduction, the Discord rules and the game rules.
+// /rulespanel: replaces the old rules messages with one panel that has the rules buttons.
 async function panel(i) {
   await i.deferReply(whisper());
   await panelstore.discard(i.client, 'rules');
-  const postedAt = new Date();
-  await panelstore.remember('rules', await i.channel.send(build(postedAt)));
-  await postGroup(i.channel, 'discord', 'Discord Rules', data.discord, postedAt);
-  await postGroup(i.channel, 'game', 'Game Rules', data.game, postedAt);
+  await panelstore.remember('rules', await i.channel.send(build(new Date())));
   await i.deleteReply();
 }
 
-// Only the introduction follows the embed colour. The rule cards keep their own stripe colours.
+// Only the member who pressed the button sees the rules.
+async function show(i, key) {
+  const sections = data[key];
+  if (!sections) return i.reply(whisper('This button is out of date. Ask staff to post the rules panel again.'));
+  const saved = await panelstore.load('rules');
+  const groups = chunk(cards(sections, saved?.posted_at ?? new Date()));
+  await i.reply({ content: `## ${TITLES[key]}`, embeds: groups[0], flags: MessageFlags.Ephemeral });
+  for (const group of groups.slice(1)) await i.followUp({ embeds: group, flags: MessageFlags.Ephemeral });
+}
+
+// The introduction follows the embed colour, and the cards are built in that colour whenever they are opened.
 async function refresh(client) {
   const saved = await panelstore.load('rules');
   return saved ? panelstore.edit(client, 'rules', build(saved.posted_at)) : false;
 }
 
-module.exports = { panel, refresh, cards, chunk };
+module.exports = { panel, show, refresh, cards, chunk };
